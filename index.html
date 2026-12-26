@@ -27,19 +27,18 @@ header{padding:8px 16px;width:100%;max-width:680px;margin:0 auto;display:flex;ga
 #clock{font-size:42px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;background:none;padding:0;margin-right:auto;text-align:left}
 #clock small{white-space:normal;display:block;font-size:13px;font-weight:500;color:var(--soft);line-height:1.2}
 #match{height:100%;display:flex;flex-direction:column;max-width:680px;margin:0 auto}
-.pick{display:flex;gap:8px;padding:0 16px 8px}
-.pick label{flex:1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
-.pick select{flex:1;padding:0 6px;color:var(--ink)}
-#pitch{position:relative;flex:1 0 auto;overflow:hidden;background:repeating-linear-gradient(var(--grass) 0 11%,var(--grass2) 11% 22%)}
+#field{position:relative;flex:1 0 auto;display:flex}
+#undo{position:absolute;right:10px;bottom:10px;z-index:1;padding:0 12px}#undo:disabled{display:none}
+#pitch{position:relative;flex:1;overflow:hidden;background:repeating-linear-gradient(var(--grass) 0 11%,var(--grass2) 11% 22%)}
 #pitch svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .tok{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:none;padding:0;min-height:0;width:var(--w,72px);display:grid;justify-items:center;line-height:1.1;border-radius:8px}
 #pitch .tok{position:absolute;transform:translate(-50%,-50%)}
 .tok svg{width:var(--s,50px);height:auto;display:block}
 #subs .tok{--s:46px;--w:66px}
-.tok em{font-style:normal;display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:2px;min-height:17px}
-.tok em u{text-decoration:none;font-size:13px;font-weight:700;line-height:17px;padding:0 4px;border-radius:4px;background:var(--c);color:#1b0a2a;font-variant-numeric:tabular-nums}
-.tok b{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tok i{font-style:normal;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#pitch.tight .tok b{margin-top:-8px;text-shadow:0 0 3px #0b3a1e,0 0 3px #0b3a1e}
+.tok em u{text-decoration:none;font-size:13px;font-weight:700;line-height:15px;padding:0 4px;border-radius:4px;background:var(--c);color:#1b0a2a;font-variant-numeric:tabular-nums}
+.tok b{font-size:15px;line-height:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tok i{font-style:normal;font-size:14px;line-height:16px;font-weight:600;font-variant-numeric:tabular-nums}
 #pitch .tok i{background:#0b3a1e;border-radius:5px;padding:1px 6px}
 .empty::before{content:"";width:var(--s);height:var(--s);border:2px dashed #fff;border-radius:50%}
 .sel,.over{background:var(--hot)!important;color:#2a1140}
@@ -49,16 +48,15 @@ header{padding:8px 16px;width:100%;max-width:680px;margin:0 auto;display:flex;ga
 #bench{position:sticky;bottom:0;z-index:2;padding:6px 8px 8px;background:var(--bg)}
 #bench.over{color:#2a1140}
 #bench p{font-size:14px;padding:0 4px 6px;display:flex;align-items:center;gap:12px}#hint{margin-left:auto;color:var(--soft);text-align:right;white-space:nowrap}
-#subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px 2px;justify-items:center;min-height:72px}
-.least i{background:var(--hot);color:#2a1140;border-radius:5px;padding:1px 6px}
+#subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px 2px;justify-items:center;min-height:66px}
+#subs.many{grid-template-columns:repeat(7,minmax(0,1fr))}#subs.many .tok{--s:40px;--w:100%}#subs.many b{font-size:13px}
+#subs s{text-decoration:none;font-size:13px;font-weight:700;line-height:16px;height:16px;margin-bottom:3px;padding:0 5px;border-radius:4px;white-space:nowrap}#subs .nx{background:var(--hot);color:#2a1140}#subs .off{background:#fff;color:#2a1140}#subs.many s{padding:0 2px}
 </style>
 <header id="top"><button id="clock" aria-label="Still kampklokka"><span id="ct">0:00</span><small id="cs">Ikke startet</small></button>
 <button id="half" hidden></button><button id="run" class="go">Start</button></header>
 <main>
 <section id="match">
-<div class="pick"><select id="size" aria-label="Antall spillere"></select><select id="form" aria-label="Formasjon"></select><button id="undo">Angre</button></div>
-<div class="pick" id="len"><label>Kamp<select id="parts"><option value="2">2 omganger</option><option value="1">1 omgang</option><option value="3">3 perioder</option><option value="4">4 perioder</option></select></label><label>Minutter<select id="mins"></select></label></div>
-<div id="pitch"></div>
+<div id="field"><div id="pitch"></div><button id="undo">Angre</button></div>
 <div id="bench"><p><span id="bl">Benk</span><span id="hint"></span></p><div id="subs"></div></div>
 </section>
 <style>
@@ -80,6 +78,7 @@ header{padding:8px 16px;width:100%;max-width:680px;margin:0 auto;display:flex;ga
 <table id="tb"><thead id="hd"></thead><tbody id="rows"></tbody></table><p class="note" id="tn">Sterkere farge betyr mer spilletid. Trykk på en overskrift for å sortere.</p><h2 id="lh" style="margin-top:24px">Endringer</h2><ul id="log"></ul>
 </section>
 <style>
+#setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:10px 0 28px}#setup label{font-size:15px;color:var(--soft)}#setup select{display:block;width:100%;margin-top:4px;color:var(--ink)}#setup select:disabled{opacity:.5}
 #list>div{display:grid;grid-template-columns:60px 1fr auto auto;gap:6px;margin:6px 0}
 #list button{padding:0 11px}#list .in{background:var(--hot);color:#2a1140}
 #add{display:grid;grid-template-columns:60px 1fr auto;gap:6px;margin:12px 0}
@@ -92,6 +91,9 @@ header{padding:8px 16px;width:100%;max-width:680px;margin:0 auto;display:flex;ga
 .note{color:var(--soft);font-size:15px;margin-top:4px}
 </style>
 <section id="squad" class="wrap" hidden>
+<h2>Kampoppsett</h2>
+<div id="setup"><label>Antall spillere<select id="size"></select></label><label>Formasjon<select id="form"></select></label>
+<label>Kampen deles i<select id="parts"><option value="2">2 omganger</option><option value="1">1 omgang</option><option value="3">3 perioder</option><option value="4">4 perioder</option></select></label><label>Minutter per omgang<select id="mins"></select></label></div>
 <h2>Spillere</h2><p class="note" id="sn"></p>
 <form id="add"><input id="an" inputmode="numeric" maxlength="2" placeholder="Nr." aria-label="Draktnummer"><input id="nm" maxlength="16" placeholder="Fornavn" aria-label="Fornavn" autocomplete="off"><button class="go">Legg til</button></form>
 <div id="list"></div>
@@ -109,7 +111,7 @@ dialog{border:0;border-radius:16px;background:var(--up);color:var(--ink);padding
 dialog::backdrop{background:#12051dcc}
 dialog p{margin:8px 0 12px}dialog .two{display:flex;gap:8px;align-items:center}dialog button{background:var(--line)}dialog .go{background:var(--hot)}
 </style>
-<nav><button data-v="match">Kamp</button><button data-v="times">Spilletid</button><button data-v="squad">Spillere</button></nav>
+<nav><button data-v="match">Kamp</button><button data-v="times">Spilletid</button><button data-v="squad">Spillere og oppsett</button></nav>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="sc"><path d="M15 2 3 8l-2 10 8 2v16h26V20l8-2-2-10L29 2c-2 5-12 5-14 0z"/></clipPath></svg>
 <div id="toast" role="status"></div>
 <dialog id="dc"><form method="dialog"><h2>Still kampklokka</h2><p id="dcm">Bruk dette hvis du startet eller stoppet klokka for sent. Forskjellen legges til eller trekkes fra hos dem som er på banen nå.</p>
@@ -171,50 +173,52 @@ const draw=(k,num)=>{const R=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" he
  pat={stripes:[2,10.5,19,27.5,36].map(x=>R(x,0,4.5,38)).join(''),hoops:[7,17,27].map(y=>R(0,y,44,5)).join(''),halves:R(22,0,22,38),sash:`<path d="M5 0h11l24 38H29z" fill="${k.b}"/>`}[k.p]||'';
  return `<svg viewBox="0 0 44 48" aria-hidden="true"><path d="M10 33h24l2 13H23.5l-1.5-6-1.5 6H8z" fill="${k.s}" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/><g clip-path="url(#sc)"><rect width="44" height="38" fill="${k.a}"/>${pat}<path d="M30 0h14v38H30z" fill="#000" opacity=".14"/></g><path d="${BODY}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><text x="22" y="27" text-anchor="middle" font-size="19" font-weight="700" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${esc(num)}</text></svg>`};
 const shirt=(num,gk)=>draw(gk?{p:'plain',a:S.kit.g,b:S.kit.g,s:'#111111'}:S.kit,num);
-const chips=o=>Object.keys(Z).filter(z=>o?.z[z]>=6e4).map(z=>`<u style="--c:var(${Z[z][1]})">${Z[z][2]}${Math.floor(o.z[z]/6e4)}</u>`).join('');
 function fit(){const c=cur(),L=c.f.split('-').map(Number),R=L.length+(c.n==3?0:1),W=$('pitch').clientWidth,H=$('pitch').clientHeight;if(!W)return;
- const w=Math.min(108,W/Math.max(...L)-2);$('pitch').style.setProperty('--w',w+'px');$('pitch').style.setProperty('--s',Math.max(40,Math.min(92,w-4,(H/R-55)/1.09))+'px')}
+ const tight=H/R<80;$('pitch').classList.toggle('tight',tight);const w=Math.min(108,W/Math.max(...L)-2);$('pitch').style.setProperty('--w',w+'px');$('pitch').style.setProperty('--s',Math.max(40,Math.min(78,w-4,(H/R-(tight?28:37))/1.09))+'px')}
 new ResizeObserver(fit).observe($('pitch'));
 const lines='<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none"><g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"><path vector-effect="non-scaling-stroke" d="M3 2H97V98H3zM3 50H97M25 2V15H75V2M25 98V85H75V98"/><ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="15" ry="9"/></g></svg>';
-const bench=()=>S.squad.filter(p=>p.here&&!cur().line.includes(p.id));
+// Each line-up keeps the bench order in q, so Undo restores the queue too.
+const bench=()=>{const c=cur(),q=c.q||[],H=M().hist,k=p=>{const i=q.indexOf(p.id);return i>=0?i:1e3+H.findLastIndex(h=>h.line.includes(p.id))};
+ return S.squad.filter(p=>p.here&&!c.line.includes(p.id)).sort((a,b)=>k(a)-k(b))};
+const lastOff=()=>{if(!el())return null;const H=M().hist,B=bench().map(p=>p.id);for(let i=H.length-1;i>0;i--){const o=H[i-1].line.filter(x=>x&&!H[i].line.includes(x)&&B.includes(x));if(o.length)return o.at(-1)}return null};
 function render(){
  for(const v of['match','times','squad'])$(v).hidden=v!=view;
  document.querySelectorAll('nav button').forEach(b=>b.dataset.v==view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  const c=cur(),Q=slots(c.n,c.f),T=calc(M(),el());
  $('size').innerHTML=Object.keys(F).map(n=>`<option value="${n}" ${n==c.n?'selected':''}>${n}er</option>`).join('');
  $('form').innerHTML=F[c.n].map(f=>`<option ${f==c.f?'selected':''}>${f}</option>`).join('');
- $('len').hidden=el()>0;$('parts').value=M().parts;$('mins').innerHTML=[...new Set([5,8,10,12,15,20,25,30,35,40,45,M().mins])].sort((a,b)=>a-b).map(n=>`<option ${n==M().mins?'selected':''}>${n}</option>`).join('');
- $('pitch').style.minHeight=(c.f.split('-').length+(c.n==3?0:1))*(c.n<7?130:104)+'px';
- $('pitch').innerHTML=lines+Q.map((q,i)=>{const id=c.line[i],p=id&&P(id);return `<button class="tok ${p?'':'empty'}" data-slot="${i}" style="left:${q.x}%;top:${q.y}%" aria-label="${Z[q.z][0]}: ${p?esc(p.n):'ledig'}">${p?shirt(p.num,q.z=='GK')+`<b>${esc(p.n)}</b><i data-t="${id}"></i><em data-z="${id}"></em>`:`<b>${Z[q.z][0]}</b>`}</button>`}).join('');
- const B=bench().sort((a,b)=>(T[a.id]?.sum||0)-(T[b.id]?.sum||0)),low=T[B[0]?.id]?.sum||0;
- $('subs').innerHTML=B.map(p=>`<button class="tok ${el()&&(T[p.id]?.sum||0)==low?'least':''}" data-sub="${esc(p.id)}" aria-label="Innbytter: ${esc(p.n)}">${shirt(p.num)}<b>${esc(p.n)}</b><i data-t="${esc(p.id)}"></i><em data-z="${esc(p.id)}"></em></button>`).join('');
- const gap=c.line.filter(x=>!x).length;$('bl').textContent=gap?`Benk: ${gap} ${gap==1?'ledig plass':'ledige plasser'} på banen`:'Benk';$('hint').hidden=gap>0;
- $('hint').textContent=S.sample?'Legg inn navn under Spillere':el()?'Gul: minst spilletid':'Dra, eller trykk på to for å bytte';
+ $('parts').disabled=el()>0;$('parts').value=M().parts;$('mins').innerHTML=[...new Set([5,8,10,12,15,20,25,30,35,40,45,M().mins])].sort((a,b)=>a-b).map(n=>`<option ${n==M().mins?'selected':''}>${n}</option>`).join('');
+ $('pitch').style.minHeight=(c.f.split('-').length+(c.n==3?0:1))*70+'px';
+ $('pitch').innerHTML=lines+Q.map((q,i)=>{const id=c.line[i],p=id&&P(id);return `<button class="tok ${p?'':'empty'}" data-slot="${i}" style="left:${q.x}%;top:${q.y}%" aria-label="${Z[q.z][0]}: ${p?esc(p.n):'ledig'}">${p?shirt(p.num,q.z=='GK')+`<b>${esc(p.n)}</b><i data-t="${id}"></i>`:`<b>${Z[q.z][0]}</b>`}</button>`}).join('');
+ const B=bench(),lo=lastOff();
+ $('subs').innerHTML=B.map((p,i)=>`<button class="tok" data-sub="${esc(p.id)}" aria-label="Innbytter ${i+1} i køen: ${esc(p.n)}"><s class="${i?p.id==lo?'off':'':'nx'}">${i?p.id==lo?'Sist ut':'':'Neste inn'}</s>${shirt(p.num)}<b>${esc(p.n)}</b><i data-t="${esc(p.id)}"></i></button>`).join('');
+ $('subs').classList.toggle('many',B.length>5);$('subs').style.gridTemplateColumns=B.length==6?'repeat(6,minmax(0,1fr))':'';const gap=c.line.filter(x=>!x).length;$('bl').textContent=gap?`Benk: ${gap} ${gap==1?'ledig plass':'ledige plasser'} på banen`:'Benk';$('hint').hidden=gap>0;
+ $('hint').textContent=S.sample?'Legg inn navn under Spillere og oppsett':'Dra for å bytte eller endre køen';
  $('undo').disabled=M().hist.length<2;sel=null;fit();
  if(view=='squad')squad();if(view=='times')times();tick()}
 let rang='';
 function tick(){const m=M(),e=el(),r=m.run,left=m.mins*6e4-(e-m.ps),last=m.part>=m.parts-1;
  $('ct').textContent=fmt(e);
- $('cs').textContent=m.brk?`Pause ${fmt(Date.now()-m.brk)}`:!e?'Ikke startet':`${PN(m)}, ${left>0?fmt(left+999)+' igjen':fmt(-left)+' på overtid'}${r?'':', stoppet'}`;
+ $('cs').textContent=m.brk?`Pause ${fmt(Date.now()-m.brk)}`:!e?'Ikke startet':`${PN(m)}, ${left>0?fmt(left+999)+' igjen':'+'+fmt(-left)}${r?'':', stoppet'}`;
  $('run').textContent=m.brk?'Start '+PN(m,m.part+1):r?'Stopp':e?'Fortsett':'Start';
  const h=$('half');h.hidden=!!m.brk||!e;h.textContent=last?'Kampslutt':'Pause';h.classList.toggle('go',left<=0);$('run').classList.toggle('go',left>0||!!m.brk||!e);
  if(r&&left<=0&&rang!=m.part+'-'+m.ps){rang=m.part+'-'+m.ps;say(`${PN(m)}: ${m.mins} minutter spilt`);try{navigator.vibrate?.([300,150,300])}catch{}}
  const T=calc(M(),e);document.querySelectorAll('[data-t]').forEach(x=>x.textContent=fmt(T[x.dataset.t]?.sum||0));
- document.querySelectorAll('[data-z]').forEach(x=>{const h=chips(T[x.dataset.z]);if(x.h!==h)x.innerHTML=x.h=h});
  if(view=='times'&&which=='now'&&r)rows()}
 setInterval(tick,500);document.addEventListener('visibilitychange',()=>{tick();lock()});
 let wl;async function lock(){try{if(M().run&&!document.hidden)wl=await navigator.wakeLock.request('screen');else{await wl?.release();wl=null}}catch{}}
 
-function change(o,msg){M().hist.push({...cur(),...o,t:el()});save();render();if(msg)say(msg)}
+function change(o,msg){const L=o.line||cur().line,q=o.q||[...bench().map(p=>p.id).filter(i=>!L.includes(i)),...cur().line.filter(i=>i&&!L.includes(i))];M().hist.push({...cur(),...o,q,t:el()});save();render();if(msg)say(msg)}
 function move(a,b){const L=cur().line.slice(),n=id=>P(id).n;
- if(a.slot==null&&b.slot==null)return render();
+ if(a.slot==null&&b.slot==null){const q=bench().map(p=>p.id),i=q.indexOf(a.sub),j=q.indexOf(b.sub);if(i<0||j<0||i==j)return render();q.splice(j,0,q.splice(i,1)[0]);return change({q},j?`${n(a.sub)} er nummer ${j+1} i køen`:`${n(a.sub)} er neste inn`)}
  if(a.slot!=null&&b.slot!=null){if(a.slot==b.slot||(!L[a.slot]&&!L[b.slot]))return render();const x=L[a.slot],y=L[b.slot];L[a.slot]=y;L[b.slot]=x;return change({line:L},x&&y?`${n(x)} og ${n(y)} bytter plass`:`${n(x||y)} flyttes`)}
  const s=a.slot??b.slot,sub=a.sub??b.sub,out=L[s];if(!sub&&!out)return render();
  L[s]=sub||null;change({line:L},[sub&&n(sub)+' inn',out&&n(out)+' ut'].filter(Boolean).join(', '))}
 const loc=t=>t.dataset.slot!=null?{slot:+t.dataset.slot}:{sub:t.dataset.sub};
 const target=(x,y)=>{const e=document.elementFromPoint(x,y);let t=e?.closest('.tok');if(t)return t;
  if(e?.closest('#pitch')){let best=null,bd=60;document.querySelectorAll('#pitch .tok').forEach(k=>{const r=k.getBoundingClientRect(),d=Math.hypot(r.x+r.width/2-x,r.y+r.height/2-y);if(d<bd){bd=d;best=k}});return best}
- return e?.closest('#bench')};
+ const z=e?.closest('#bench');if(z&&drag?.t.dataset.sub){let best=z,bd=60;z.querySelectorAll('.tok').forEach(k=>{const r=k.getBoundingClientRect(),d=Math.hypot(r.x+r.width/2-x,r.y+r.height/2-y);if(d<bd){bd=d;best=k}});return best}
+ return z};
 let skip=false;
 $('match').addEventListener('pointerdown',e=>{const t=e.target.closest('.tok');skip=false;if(!t||drag||e.button||t.classList.contains('empty'))return;drag={t,x:e.clientX,y:e.clientY,id:e.pointerId};try{t.setPointerCapture(e.pointerId)}catch{}});
 $('match').addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.id)return;
@@ -229,7 +233,7 @@ $('match').addEventListener('touchend',e=>{if(skip&&e.cancelable){e.preventDefau
 $('match').addEventListener('contextmenu',e=>{if(e.target.closest('.tok'))e.preventDefault()});
 $('match').addEventListener('click',e=>{const t=e.target.closest('.tok');if(skip){skip=false;return}if(!t)return;
  if(!sel){sel=t;t.classList.add('sel');return}const s=sel;sel=null;s.classList.remove('sel');
- if(s==t)return;if(s.dataset.sub&&t.dataset.sub){sel=t;t.classList.add('sel');return}move(loc(s),loc(t))});
+ if(s==t)return;move(loc(s),loc(t))});
 
 function reform(n,f){const c=cur(),keep=(c.n==3)==(n==3)?c.line.slice():n==3?c.line.slice(1):[null,...c.line],k=slots(n,f).length;
  const L=Array.from({length:k},(_,i)=>keep[i]||null),spare=[...keep.slice(k).filter(Boolean),...(el()?[]:bench().map(p=>p.id))];
