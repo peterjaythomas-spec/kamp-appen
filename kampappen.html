@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8">
+<title>Innbytter</title>
+<meta name="claude:search" content="A football coach's match app for phones, in Norwegian: a green pitch with shirt icons that are dragged on, off and between positions. It picks team size and formation, runs the match clock with half-time, and shows each player's time on the pitch and in each position in a colour-shaded table. The team kit can be changed. Also known as a bytteapp, substitution tracker or playing time tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2a1140;--up:#3d1d59;--line:#6b4a8a;--ink:#fff;--soft:#d9c8ea;--hot:#ffe14d;--grass:#23854a;--grass2:#1f7a43;--kit:#ff4f6d;--kitink:#fff;--gk:#ffb52e;--df:#5cc8ff;--mf:#c9a2ff;--at:#ff7a8f}
+*{-webkit-tap-highlight-color:transparent;box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button,select{min-height:44px;border:0;border-radius:10px;background:var(--up);padding:0 14px;font-weight:600;cursor:pointer}
+input{min-height:44px;border:1px solid var(--line);border-radius:10px;background:#1f0b31;padding:0 12px;width:100%}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.go{background:var(--hot);color:#2a1140}
+h1,h2,p{margin:0}h2{font-size:22px;line-height:1.1}
+[hidden]{display:none!important}
+main{flex:1;overflow-y:auto;overflow-x:hidden}
+.wrap{max-width:680px;margin:0 auto;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header button{padding:0 11px;white-space:nowrap}
+header{padding:8px 16px;width:100%;max-width:680px;margin:0 auto;display:flex;gap:8px;align-items:center}
+#clock{font-size:42px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;background:none;padding:0;margin-right:auto;text-align:left}
+#clock small{white-space:normal;display:block;font-size:13px;font-weight:500;color:var(--soft);line-height:1.2}
+#match{height:100%;display:flex;flex-direction:column;max-width:680px;margin:0 auto}
+.pick{display:flex;gap:8px;padding:0 16px 8px}
+.pick label{flex:1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
+.pick select{flex:1;padding:0 6px;color:var(--ink)}
+#pitch{position:relative;flex:1 0 auto;overflow:hidden;background:repeating-linear-gradient(var(--grass) 0 11%,var(--grass2) 11% 22%)}
+#pitch svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tok{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:none;padding:0;min-height:0;width:var(--w,72px);display:grid;justify-items:center;line-height:1.1;border-radius:8px}
+#pitch .tok{position:absolute;transform:translate(-50%,-50%)}
+.tok svg{width:var(--s,50px);height:auto;display:block}
+#subs .tok{--s:46px;--w:66px}
+.tok em{font-style:normal;display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:2px;min-height:17px}
+.tok em u{text-decoration:none;font-size:13px;font-weight:700;line-height:17px;padding:0 4px;border-radius:4px;background:var(--c);color:#1b0a2a;font-variant-numeric:tabular-nums}
+.tok b{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tok i{font-style:normal;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#pitch .tok i{background:#0b3a1e;border-radius:5px;padding:1px 6px}
+.empty::before{content:"";width:var(--s);height:var(--s);border:2px dashed #fff;border-radius:50%}
+.sel,.over{background:var(--hot)!important;color:#2a1140}
+#pitch .sel i,#pitch .over i{color:#fff}
+.ghost{position:fixed!important;z-index:9;pointer-events:none;transform:translate(-50%,-70%) scale(1.2)!important}
+.lift{opacity:.3}
+#bench{position:sticky;bottom:0;z-index:2;padding:6px 8px 8px;background:var(--bg)}
+#bench.over{color:#2a1140}
+#bench p{font-size:14px;padding:0 4px 6px;display:flex;align-items:center;gap:12px}#hint{margin-left:auto;color:var(--soft);text-align:right;white-space:nowrap}
+#subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px 2px;justify-items:center;min-height:72px}
+.least i{background:var(--hot);color:#2a1140;border-radius:5px;padding:1px 6px}
+</style>
+<header id="top"><button id="clock" aria-label="Still kampklokka"><span id="ct">0:00</span><small id="cs">Ikke startet</small></button>
+<button id="half" hidden></button><button id="run" class="go">Start</button></header>
+<main>
+<section id="match">
+<div class="pick"><select id="size" aria-label="Antall spillere"></select><select id="form" aria-label="Formasjon"></select><button id="undo">Angre</button></div>
+<div class="pick" id="len"><label>Kamp<select id="parts"><option value="2">2 omganger</option><option value="1">1 omgang</option><option value="3">3 perioder</option><option value="4">4 perioder</option></select></label><label>Minutter<select id="mins"></select></label></div>
+<div id="pitch"></div>
+<div id="bench"><p><span id="bl">Benk</span><span id="hint"></span></p><div id="subs"></div></div>
+</section>
+<style>
+#tb{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;font-variant-numeric:tabular-nums;margin:0 -3px;width:calc(100% + 6px)}
+#tb th{padding:0;font-weight:700}#tb thead th:first-child{width:29%}
+#tb thead button{width:100%;min-height:52px;padding:2px;background:none;color:var(--c,var(--ink));font-size:22px;line-height:1.05;border-bottom:3px solid transparent;border-radius:0}
+#tb thead small{display:block;font-size:13px;font-weight:500}
+#tb thead [aria-sort=descending] button{border-color:var(--c,var(--hot))}
+#tb thead th:first-child button{font-size:16px;text-align:left}
+#tb tbody th{text-align:left;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tb td{height:44px;text-align:center;font-size:18px;font-weight:600;border-radius:7px;background:#341a4d;color:#fff}
+#tb td.no{color:#8f73a8}#tb td:last-child{background:none;color:var(--hot);font-weight:700;font-size:19px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.acts>*{flex:1}
+#log{margin:8px 0 0;padding:0;list-style:none}#log li{display:flex;gap:12px;padding:7px 0}#log b{width:48px;font-variant-numeric:tabular-nums}
+</style>
+<section id="times" class="wrap" hidden>
+<select id="which" style="width:100%" aria-label="Velg kamp"></select>
+<div class="acts"><button id="copy">Kopier tekst</button><button id="finish" class="go">Avslutt kamp</button><button id="del">Slett kamp</button></div>
+<table id="tb"><thead id="hd"></thead><tbody id="rows"></tbody></table><p class="note" id="tn">Sterkere farge betyr mer spilletid. Trykk på en overskrift for å sortere.</p><h2 id="lh" style="margin-top:24px">Endringer</h2><ul id="log"></ul>
+</section>
+<style>
+#list>div{display:grid;grid-template-columns:60px 1fr auto auto;gap:6px;margin:6px 0}
+#list button{padding:0 11px}#list .in{background:var(--hot);color:#2a1140}
+#add{display:grid;grid-template-columns:60px 1fr auto;gap:6px;margin:12px 0}
+#kits{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;margin-top:8px;align-items:start}
+#pv svg{width:96px;display:block}#pv{position:sticky;top:8px}
+#kits h3{margin:0 0 6px;font-size:16px;font-weight:600}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.sw button{width:44px;padding:0;border:3px solid var(--up)}.sw .pt{width:60px;height:62px;background:var(--up);display:grid;place-items:center}.sw .pt svg{width:44px}
+.sw button[aria-pressed=true]{border-color:var(--hot);box-shadow:inset 0 0 0 2px var(--bg)}
+.note{color:var(--soft);font-size:15px;margin-top:4px}
+</style>
+<section id="squad" class="wrap" hidden>
+<h2>Spillere</h2><p class="note" id="sn"></p>
+<form id="add"><input id="an" inputmode="numeric" maxlength="2" placeholder="Nr." aria-label="Draktnummer"><input id="nm" maxlength="16" placeholder="Fornavn" aria-label="Fornavn" autocomplete="off"><button class="go">Legg til</button></form>
+<div id="list"></div>
+<h2 style="margin-top:24px">Drakt</h2><div id="kits"></div>
+<p class="note" id="sv" style="margin-top:24px"></p>
+</section>
+</main>
+<style>
+nav{display:flex;background:#1f0b31;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:auto;padding:0 6px;white-space:nowrap;border-radius:0;background:none;min-height:52px;color:var(--soft)}
+nav button[aria-current=page]{color:var(--hot);box-shadow:inset 0 3px var(--hot)}
+#toast{position:fixed;left:50%;top:66px;transform:translateX(-50%);background:#fff;color:#2a1140;font-weight:700;border-radius:10px;padding:8px 16px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:8;max-width:90vw}
+#toast.on{opacity:1}
+dialog{border:0;border-radius:16px;background:var(--up);color:var(--ink);padding:20px;width:min(360px,92vw)}
+dialog::backdrop{background:#12051dcc}
+dialog p{margin:8px 0 12px}dialog .two{display:flex;gap:8px;align-items:center}dialog button{background:var(--line)}dialog .go{background:var(--hot)}
+</style>
+<nav><button data-v="match">Kamp</button><button data-v="times">Spilletid</button><button data-v="squad">Spillere</button></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><clipPath id="sc"><path d="M15 2 3 8l-2 10 8 2v16h26V20l8-2-2-10L29 2c-2 5-12 5-14 0z"/></clipPath></svg>
+<div id="toast" role="status"></div>
+<dialog id="dc"><form method="dialog"><h2>Still kampklokka</h2><p id="dcm">Bruk dette hvis du startet eller stoppet klokka for sent. Forskjellen legges til eller trekkes fra hos dem som er på banen nå.</p>
+<div class="two"><input id="mm" inputmode="numeric" aria-label="Minutter"><b>:</b><input id="ss" inputmode="numeric" aria-label="Sekunder"></div>
+<label style="display:block;margin-top:14px"><span id="lm"></span><input id="lenm" inputmode="numeric" maxlength="2"></label>
+<div class="acts"><button value="no">Avbryt</button><button id="setc" class="go" type="button">Still klokka</button></div></form></dialog>
+<dialog id="df"><form method="dialog"><h2>Avslutt kampen</h2><p>Lagrer spilletiden og nullstiller klokka til neste kamp.</p><input id="opp" maxlength="30" placeholder="Motstander (valgfritt)" aria-label="Motstander">
+<div class="acts"><button value="no">Avbryt</button><button id="save" class="go" value="yes">Lagre kamp</button></div></form></dialog>
+<dialog id="dd"><form method="dialog"><h2 id="ddh"></h2><p id="ddp"></p><div class="acts"><button value="no">Avbryt</button><button id="ddy" class="go" value="yes">Slett</button></div></form></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// Formations read back to front. Every size but 3 also has a goalkeeper.
+const F={3:['1-2','2-1','1-1-1'],5:['2-2','1-3','3-1','1-2-1'],6:['2-1-2','2-2-1','3-2','1-3-1'],7:['2-3-1','3-2-1','2-2-2','3-1-2','1-3-2'],8:['3-3-1','2-4-1','3-2-2','2-3-2'],9:['3-3-2','3-4-1','4-3-1','3-2-3','2-4-2'],10:['4-4-1','4-3-2','3-4-2'],11:['4-3-3','4-4-2','4-2-3-1','3-5-2','3-4-3','4-5-1','5-3-2']};
+const Z={GK:['Keeper','--gk','K'],DEF:['Forsvar','--df','F'],MID:['Midtbane','--mf','M'],ATT:['Angrep','--at','A']};
+// Kit: p pattern, a and b shirt colours, s shorts, g keeper's shirt
+const COL=[['#27c95a','Grønn'],['#111111','Svart'],['#ffffff','Hvit'],['#e3263b','Rød'],['#1769ff','Blå'],['#7cd0ff','Lyseblå'],['#ffd92e','Gul'],['#ff8a1f','Oransje'],['#8a3ffc','Lilla'],['#ff6fae','Rosa']];
+const PAT=[['stripes','Striper'],['plain','Ensfarget'],['hoops','Tverrstriper'],['halves','Todelt'],['sash','Skråstripe']];
+const KIT={p:'stripes',a:'#27c95a',b:'#111111',s:'#111111',g:'#ffd92e'};
+const norm=s=>{if(typeof s.kit!='object'||!s.kit)s.kit={...KIT};if(s.sample)s.squad.forEach(p=>{const m=/^s(\d)$/.exec(p.id);if(m){p.n=names[m[1]];if(s.match.names[p.id])s.match.names[p.id].n=p.n}});return s};
+const slots=(n,f)=>{const L=f.split('-').map(Number),R=L.length+(n==3?0:1),y=r=>100-(r+.5)*100/R,o=n==3?[]:[{z:'GK',x:50,y:y(0)}];
+ L.forEach((c,r)=>{for(let i=0;i<c;i++)o.push({z:r==0?'DEF':r==L.length-1?'ATT':'MID',x:(i+.5)*100/c,y:y(r+(n==3?0:1))})});return o};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const names=Array.from({length:10},(_,i)=>'Spiller '+(i+1));
+const fresh=()=>{const q=names.map((n,i)=>({id:'s'+i,n,num:String(i+1),here:true}));return{at:0,sample:true,kit:{...KIT},squad:q,match:{base:0,run:0,parts:2,mins:25,part:0,ps:0,brk:0,names:{},hist:[{t:0,n:7,f:'2-3-1',line:q.slice(0,7).map(p=>p.id)}]}}};
+let S=fresh(),A=[],view='match',sel=null,drag=null,db=null,me=null,cloud='wait',hadLocal=false,which='now';
+const K='touchline-subs';
+try{const d=JSON.parse(localStorage.getItem(K));if(d?.S){S=d.S;A=d.A||[];hadLocal=true}}catch{}
+const hot=window.claude?.hot;norm(S);
+if(!hadLocal&&hot?.data?.S){S=norm(hot.data.S);A=hot.data.A;hadLocal=S.at>0}
+hot?.snapshot?.(()=>({S,A}));
+
+const M=()=>S.match,cur=()=>M().hist.at(-1),el=()=>M().base+(M().run?Math.max(0,Date.now()-M().run):0);
+const PN=(m,i=m.part)=>m.parts==1?'Kampen':`${i+1}. ${m.parts==2?'omgang':'periode'}`;
+const P=id=>S.squad.find(p=>p.id==id)||M().names[id]||{n:'?',num:''};
+function calc(m,end){const r={};m.hist.forEach((h,k)=>{const e=m.hist[k+1]?.t??end,d=Math.max(0,e-h.t),Q=slots(h.n,h.f);
+  h.line.forEach((id,i)=>{if(!id)return;const o=r[id]??={sum:0,z:{},on:0};o.sum+=d;o.z[Q[i].z]=(o.z[Q[i].z]||0)+d;if(d&&(o.last??-1)!==h.t)o.on++;if(d)o.last=e})});return r}
+let timer=0;
+function local(){try{localStorage.setItem(K,JSON.stringify({S,A}));return true}catch{return false}}
+function save(){S.at=Date.now();M().names=Object.fromEntries([...new Set(M().hist.flatMap(h=>h.line).filter(Boolean))].map(i=>[i,{n:P(i).n,num:P(i).num}]));local();clearTimeout(timer);timer=setTimeout(push,1200)}
+let busy=false,again=false;
+async function push(){if(!db||cloud=='wait')return;if(busy){again=true;return}busy=true;
+ try{if(S.at)await db.doc(`data/users/${me}/app`).set(JSON.parse(JSON.stringify(S)));
+  for(const a of A)if(!a.s){await db.doc(`data/users/${me}/m-${a.id}`).set({...a,s:1});a.s=1}
+  local();cloud='ok'}catch(e){cloud='err'}
+ busy=false;note();if(again){again=false;push()}}
+async function pull(){try{const q=await db.collection('data/users/'+me).get();if(q.metadata?.fromCache){setTimeout(pull,8000);return}
+ const got=q.docs.map(d=>[d.id,JSON.parse(JSON.stringify(d.data()))]),r=got.find(x=>x[0]=='app')?.[1],ms=got.filter(x=>x[0].startsWith('m-')).map(x=>x[1]);
+ if(r&&(!hadLocal||r.at>S.at))S=norm(r);
+ A=[...ms,...A.filter(a=>!a.s&&!ms.some(m=>m.id==a.id))].sort((a,b)=>b.id>a.id?1:-1);
+ hadLocal=true;cloud='ok';local();if(!drag)render();push()}catch(e){cloud='err0';note();setTimeout(pull,15000)}}
+(async()=>{try{const u=await window.claude?.use?.('user'),d=await window.claude?.use?.('db');me=u&&await u.id();if(d&&me){db=d;pull();addEventListener('online',()=>cloud=='ok'||cloud=='err'?push():pull())}else{cloud='none';note()}}catch{cloud='none';note()}})();
+function note(){$('sv').textContent=cloud=='ok'?'Lagret på Claude-kontoen din og på denne telefonen.':cloud=='wait'?'Kobler til kontoen din …':'Lagret bare i nettleseren på denne telefonen.'}
+
+const say=t=>{$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>$('toast').classList.remove('on'),2200)};
+const BODY='M15 2 3 8l-2 10 8 2v16h26V20l8-2-2-10L29 2c-2 5-12 5-14 0z';
+const draw=(k,num)=>{const R=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${k.b}"/>`,
+ pat={stripes:[2,10.5,19,27.5,36].map(x=>R(x,0,4.5,38)).join(''),hoops:[7,17,27].map(y=>R(0,y,44,5)).join(''),halves:R(22,0,22,38),sash:`<path d="M5 0h11l24 38H29z" fill="${k.b}"/>`}[k.p]||'';
+ return `<svg viewBox="0 0 44 48" aria-hidden="true"><path d="M10 33h24l2 13H23.5l-1.5-6-1.5 6H8z" fill="${k.s}" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/><g clip-path="url(#sc)"><rect width="44" height="38" fill="${k.a}"/>${pat}<path d="M30 0h14v38H30z" fill="#000" opacity=".14"/></g><path d="${BODY}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><text x="22" y="27" text-anchor="middle" font-size="19" font-weight="700" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${esc(num)}</text></svg>`};
+const shirt=(num,gk)=>draw(gk?{p:'plain',a:S.kit.g,b:S.kit.g,s:'#111111'}:S.kit,num);
+const chips=o=>Object.keys(Z).filter(z=>o?.z[z]>=6e4).map(z=>`<u style="--c:var(${Z[z][1]})">${Z[z][2]}${Math.floor(o.z[z]/6e4)}</u>`).join('');
+function fit(){const c=cur(),L=c.f.split('-').map(Number),R=L.length+(c.n==3?0:1),W=$('pitch').clientWidth,H=$('pitch').clientHeight;if(!W)return;
+ const w=Math.min(108,W/Math.max(...L)-2);$('pitch').style.setProperty('--w',w+'px');$('pitch').style.setProperty('--s',Math.max(40,Math.min(92,w-4,(H/R-55)/1.09))+'px')}
+new ResizeObserver(fit).observe($('pitch'));
+const lines='<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none"><g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"><path vector-effect="non-scaling-stroke" d="M3 2H97V98H3zM3 50H97M25 2V15H75V2M25 98V85H75V98"/><ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="15" ry="9"/></g></svg>';
+const bench=()=>S.squad.filter(p=>p.here&&!cur().line.includes(p.id));
+function render(){
+ for(const v of['match','times','squad'])$(v).hidden=v!=view;
+ document.querySelectorAll('nav button').forEach(b=>b.dataset.v==view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ const c=cur(),Q=slots(c.n,c.f),T=calc(M(),el());
+ $('size').innerHTML=Object.keys(F).map(n=>`<option value="${n}" ${n==c.n?'selected':''}>${n}er</option>`).join('');
+ $('form').innerHTML=F[c.n].map(f=>`<option ${f==c.f?'selected':''}>${f}</option>`).join('');
+ $('len').hidden=el()>0;$('parts').value=M().parts;$('mins').innerHTML=[...new Set([5,8,10,12,15,20,25,30,35,40,45,M().mins])].sort((a,b)=>a-b).map(n=>`<option ${n==M().mins?'selected':''}>${n}</option>`).join('');
+ $('pitch').style.minHeight=(c.f.split('-').length+(c.n==3?0:1))*(c.n<7?130:104)+'px';
+ $('pitch').innerHTML=lines+Q.map((q,i)=>{const id=c.line[i],p=id&&P(id);return `<button class="tok ${p?'':'empty'}" data-slot="${i}" style="left:${q.x}%;top:${q.y}%" aria-label="${Z[q.z][0]}: ${p?esc(p.n):'ledig'}">${p?shirt(p.num,q.z=='GK')+`<b>${esc(p.n)}</b><i data-t="${id}"></i><em data-z="${id}"></em>`:`<b>${Z[q.z][0]}</b>`}</button>`}).join('');
+ const B=bench().sort((a,b)=>(T[a.id]?.sum||0)-(T[b.id]?.sum||0)),low=T[B[0]?.id]?.sum||0;
+ $('subs').innerHTML=B.map(p=>`<button class="tok ${el()&&(T[p.id]?.sum||0)==low?'least':''}" data-sub="${esc(p.id)}" aria-label="Innbytter: ${esc(p.n)}">${shirt(p.num)}<b>${esc(p.n)}</b><i data-t="${esc(p.id)}"></i><em data-z="${esc(p.id)}"></em></button>`).join('');
+ const gap=c.line.filter(x=>!x).length;$('bl').textContent=gap?`Benk: ${gap} ${gap==1?'ledig plass':'ledige plasser'} på banen`:'Benk';$('hint').hidden=gap>0;
+ $('hint').textContent=S.sample?'Legg inn navn under Spillere':el()?'Gul: minst spilletid':'Dra, eller trykk på to for å bytte';
+ $('undo').disabled=M().hist.length<2;sel=null;fit();
+ if(view=='squad')squad();if(view=='times')times();tick()}
+let rang='';
+function tick(){const m=M(),e=el(),r=m.run,left=m.mins*6e4-(e-m.ps),last=m.part>=m.parts-1;
+ $('ct').textContent=fmt(e);
+ $('cs').textContent=m.brk?`Pause ${fmt(Date.now()-m.brk)}`:!e?'Ikke startet':`${PN(m)}, ${left>0?fmt(left+999)+' igjen':fmt(-left)+' på overtid'}${r?'':', stoppet'}`;
+ $('run').textContent=m.brk?'Start '+PN(m,m.part+1):r?'Stopp':e?'Fortsett':'Start';
+ const h=$('half');h.hidden=!!m.brk||!e;h.textContent=last?'Kampslutt':'Pause';h.classList.toggle('go',left<=0);$('run').classList.toggle('go',left>0||!!m.brk||!e);
+ if(r&&left<=0&&rang!=m.part+'-'+m.ps){rang=m.part+'-'+m.ps;say(`${PN(m)}: ${m.mins} minutter spilt`);try{navigator.vibrate?.([300,150,300])}catch{}}
+ const T=calc(M(),e);document.querySelectorAll('[data-t]').forEach(x=>x.textContent=fmt(T[x.dataset.t]?.sum||0));
+ document.querySelectorAll('[data-z]').forEach(x=>{const h=chips(T[x.dataset.z]);if(x.h!==h)x.innerHTML=x.h=h});
+ if(view=='times'&&which=='now'&&r)rows()}
+setInterval(tick,500);document.addEventListener('visibilitychange',()=>{tick();lock()});
+let wl;async function lock(){try{if(M().run&&!document.hidden)wl=await navigator.wakeLock.request('screen');else{await wl?.release();wl=null}}catch{}}
+
+function change(o,msg){M().hist.push({...cur(),...o,t:el()});save();render();if(msg)say(msg)}
+function move(a,b){const L=cur().line.slice(),n=id=>P(id).n;
+ if(a.slot==null&&b.slot==null)return render();
+ if(a.slot!=null&&b.slot!=null){if(a.slot==b.slot||(!L[a.slot]&&!L[b.slot]))return render();const x=L[a.slot],y=L[b.slot];L[a.slot]=y;L[b.slot]=x;return change({line:L},x&&y?`${n(x)} og ${n(y)} bytter plass`:`${n(x||y)} flyttes`)}
+ const s=a.slot??b.slot,sub=a.sub??b.sub,out=L[s];if(!sub&&!out)return render();
+ L[s]=sub||null;change({line:L},[sub&&n(sub)+' inn',out&&n(out)+' ut'].filter(Boolean).join(', '))}
+const loc=t=>t.dataset.slot!=null?{slot:+t.dataset.slot}:{sub:t.dataset.sub};
+const target=(x,y)=>{const e=document.elementFromPoint(x,y);let t=e?.closest('.tok');if(t)return t;
+ if(e?.closest('#pitch')){let best=null,bd=60;document.querySelectorAll('#pitch .tok').forEach(k=>{const r=k.getBoundingClientRect(),d=Math.hypot(r.x+r.width/2-x,r.y+r.height/2-y);if(d<bd){bd=d;best=k}});return best}
+ return e?.closest('#bench')};
+let skip=false;
+$('match').addEventListener('pointerdown',e=>{const t=e.target.closest('.tok');skip=false;if(!t||drag||e.button||t.classList.contains('empty'))return;drag={t,x:e.clientX,y:e.clientY,id:e.pointerId};try{t.setPointerCapture(e.pointerId)}catch{}});
+$('match').addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.id)return;
+ if(!drag.g){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;const g=drag.g=drag.t.cloneNode(true);g.classList.add('ghost');g.removeAttribute('style');document.body.append(g);drag.t.classList.add('lift')}
+ drag.g.style.left=e.clientX+'px';drag.g.style.top=e.clientY+'px';
+ const o=target(e.clientX,e.clientY);if(o!=drag.o){drag.o?.classList.remove('over');drag.o=o;if(o&&o!=drag.t)o.classList.add('over')}});
+const end=ok=>e=>{if(!drag||e.pointerId!=drag.id)return;const d=drag;drag=null;d.g?.remove();d.t.classList.remove('lift');d.o?.classList.remove('over');if(!d.g)return;skip=true;
+ if(ok&&d.o&&d.o!=d.t){const a=loc(d.t),b=d.o.id=='bench'?{}:loc(d.o);setTimeout(()=>move(a,b),0)}};
+$('match').addEventListener('pointerup',end(true));$('match').addEventListener('pointercancel',end(false));
+$('match').addEventListener('touchmove',e=>{if(drag&&e.cancelable)e.preventDefault()},{passive:false});
+$('match').addEventListener('touchend',e=>{if(skip&&e.cancelable){e.preventDefault();skip=false}},{passive:false});
+$('match').addEventListener('contextmenu',e=>{if(e.target.closest('.tok'))e.preventDefault()});
+$('match').addEventListener('click',e=>{const t=e.target.closest('.tok');if(skip){skip=false;return}if(!t)return;
+ if(!sel){sel=t;t.classList.add('sel');return}const s=sel;sel=null;s.classList.remove('sel');
+ if(s==t)return;if(s.dataset.sub&&t.dataset.sub){sel=t;t.classList.add('sel');return}move(loc(s),loc(t))});
+
+function reform(n,f){const c=cur(),keep=(c.n==3)==(n==3)?c.line.slice():n==3?c.line.slice(1):[null,...c.line],k=slots(n,f).length;
+ const L=Array.from({length:k},(_,i)=>keep[i]||null),spare=[...keep.slice(k).filter(Boolean),...(el()?[]:bench().map(p=>p.id))];
+ for(let i=0;i<k;i++)if(!L[i]&&spare.length)L[i]=spare.shift();change({n,f,line:L},`${n}er, ${f}`)}
+$('size').onchange=e=>reform(+e.target.value,F[e.target.value][0]);
+$('form').onchange=e=>reform(cur().n,e.target.value);
+$('undo').onclick=()=>{if(M().hist.length>1){M().hist.pop();save();render();say('Siste endring er angret')}};
+$('half').onclick=()=>{const m=M();m.base=el();m.run=0;const last=m.part>=m.parts-1;if(!last)m.brk=Date.now();save();lock();render();if(last)$('finish').click()};
+$('parts').onchange=e=>{M().parts=+e.target.value;save();render()};
+$('mins').onchange=e=>{M().mins=+e.target.value;save();render()};
+$('run').onclick=()=>{const m=M();if(m.brk){m.brk=0;m.part++;m.ps=m.base}if(m.run){m.base=el();m.run=0}else{if(!m.base)m.hist=[{...cur(),t:0}];m.run=Date.now()}save();lock();render()};
+const DCM=$('dcm').textContent;
+$('clock').onclick=()=>{const s=Math.floor(el()/1000);$('mm').value=Math.floor(s/60);$('ss').value=String(s%60).padStart(2,'0');$('lenm').value=M().mins;$('lm').textContent=`Minutter per ${M().parts<3?'omgang':'periode'}`;$('dcm').textContent=DCM;$('dc').showModal()};
+$('setc').onclick=()=>{const was=Math.floor(el()/1000)*1000,v=((parseInt($('mm').value)||0)*60+(parseInt($('ss').value)||0))*1000,l=Math.max(cur().t,M().ps),mn=parseInt($('lenm').value);
+ if(v!=was&&(v<Math.floor(l/1000)*1000)){$('dcm').textContent=`Klokka kan ikke stilles tidligere enn ${fmt(l)}. Da begynte omgangen, eller du gjorde den siste endringen.`;return}
+ if(mn>0)M().mins=mn;if(v!=was){M().base=Math.max(v,l);if(M().run)M().run=Date.now()}save();$('dc').close();render()};
+
+const opts=()=>[['now','Denne kampen'],...(A.length?[['all','Alle lagrede kamper']]:[]),...A.map(a=>[a.id,`${a.date}${a.opp?' mot '+a.opp:''}`])];
+function data(){if(which=='now')return{len:el(),T:calc(M(),el()),who:[...new Set([...S.squad.filter(p=>p.here).map(p=>p.id),...Object.keys(M().names)])].map(id=>[id,P(id)])};
+ const L=which=='all'?A:A.filter(a=>a.id==which),T={},N={};let len=0;
+ L.forEach(a=>{len+=a.len;const r=calc(a,a.len);Object.entries(a.names).forEach(([i,p])=>{N[i]=S.squad.find(q=>q.id==i)||p;const o=T[i]??={sum:0,z:{},on:0},s=r[i];if(s){o.sum+=s.sum;o.on+=s.on;for(const z in s.z)o.z[z]=(o.z[z]||0)+s.z[z]}})});
+ return{len,T,who:Object.entries(N)}}
+let sk='sum';const val=(o,k)=>k=='sum'?o.sum:o.z[k]||0;
+const sorted=d=>d.who.map(([id,p])=>({p,o:d.T[id]||{sum:0,z:{},on:0}})).sort((a,b)=>sk=='n'?a.p.n.localeCompare(b.p.n,'nb',{numeric:true}):val(b.o,sk)-val(a.o,sk)||b.o.sum-a.o.sum);
+const cols=d=>{const u=new Set(Object.values(d.T).flatMap(o=>Object.keys(o.z)));if(which=='now')slots(cur().n,cur().f).forEach(q=>u.add(q.z));return Object.keys(Z).filter(z=>u.has(z))};
+function rows(){const d=data(),C=cols(d),R=sorted(d),mx=Math.max(1,...R.flatMap(({o})=>C.map(z=>o.z[z]||0)));
+ $('rows').innerHTML=R.map(({p,o})=>`<tr><th scope="row">${esc(p.n)}</th>${C.map(z=>{const v=o.z[z]||0;return v>=1e3?`<td style="background:color-mix(in srgb,var(${Z[z][1]}) ${Math.round(14+42*v/mx)}%,#2a1140)">${fmt(v)}</td>`:'<td class="no">–</td>'}).join('')}<td>${fmt(o.sum)}</td></tr>`).join('')}
+function head(){const h=(k,t,sub,c)=>`<th scope="col" aria-sort="${sk==k?(k=='n'?'ascending':'descending'):'none'}" ${c?`style="--c:var(${c})"`:''}><button data-k="${k}">${t}${sub?`<small>${sub}</small>`:''}</button></th>`;
+ $('hd').innerHTML='<tr>'+h('n','Spiller')+cols(data()).map(z=>h(z,Z[z][2],Z[z][0],Z[z][1])).join('')+h('sum','Alt','Totalt')+'</tr>'}
+$('hd').onclick=e=>{const b=e.target.closest('button');if(b){sk=b.dataset.k;head();rows()}};
+function times(){if(!opts().some(o=>o[0]==which))which='now';$('which').innerHTML=opts().map(([v,t])=>`<option value="${esc(v)}" ${v==which?'selected':''}>${esc(t)}</option>`).join('');
+ $('finish').hidden=which!='now';$('finish').disabled=!el();$('del').hidden=which=='now'||which=='all';head();rows();
+ const m=which=='now'?M():A.find(a=>a.id==which);$('lh').hidden=$('log').hidden=!m;if(!m)return;
+ const n=id=>esc((S.squad.find(p=>p.id==id)||m.names[id]||{n:'?'}).n);
+ $('log').innerHTML=m.hist.map((h,k)=>{if(!k)return'';const o=m.hist[k-1],on=h.line.filter(x=>x&&!o.line.includes(x)),off=o.line.filter(x=>x&&!h.line.includes(x)),A=slots(o.n,o.f),B=slots(h.n,h.f);
+  const mv=h.line.filter((x,i)=>x&&o.line.includes(x)&&A[o.line.indexOf(x)].z!=B[i].z);
+  const t=[on.length&&on.map(n).join(', ')+' inn',off.length&&off.map(n).join(', ')+' ut',(h.f!=o.f||h.n!=o.n)&&'Formasjon '+h.f,mv.length&&mv.map(x=>n(x)+' til '+Z[B[h.line.indexOf(x)].z][0].toLowerCase()).join(', ')].filter(Boolean).join('; ');
+  return t?`<li><b>${fmt(h.t)}</b><span>${t}</span></li>`:''}).reverse().join('')||'<li>Ingen endringer ennå</li>'}
+$('which').onchange=e=>{which=e.target.value;times()};
+$('copy').onclick=async()=>{const d=data(),t=`${opts().find(o=>o[0]==which)[1]}, ${fmt(d.len)} spilt\n`+sorted(d).map(({p,o})=>`${p.n}: ${fmt(o.sum)}${o.sum?' ('+Object.keys(Z).filter(z=>o.z[z]).map(z=>Z[z][0]+' '+fmt(o.z[z])).join(', ')+')':''}`).join('\n');try{await navigator.clipboard.writeText(t);say('Kopiert')}catch{say('Kunne ikke kopiere her')}};
+$('finish').onclick=()=>{$('opp').value='';$('df').showModal()};
+$('df').onclose=()=>{if($('df').returnValue!='yes')return;$('df').returnValue='';const m=M(),len=el(),d=new Date(),id=String(Date.now());
+ const nm={...m.names};S.squad.filter(p=>p.here).forEach(p=>nm[p.id]={n:p.n,num:p.num});
+ A.unshift({id,date:d.toLocaleDateString('nb-NO',{day:'numeric',month:'short',year:'numeric'}),opp:$('opp').value.trim(),len,hist:m.hist,names:nm});
+ S.match={base:0,run:0,parts:m.parts,mins:m.mins,part:0,ps:0,brk:0,names:{},hist:[{...cur(),t:0}]};which=id;save();lock();render();say('Kampen er lagret')};
+let yes=null;const ask=(h,p,b,f)=>{$('ddh').textContent=h;$('ddp').textContent=p;$('ddy').textContent=b;yes=f;$('dd').returnValue='';$('dd').showModal()};
+$('dd').onclose=()=>{if($('dd').returnValue=='yes')yes?.()};
+$('del').onclick=()=>ask('Slette denne kampen?','Spilletiden blir borte for godt.','Slett',async()=>{const id=which;A=A.filter(a=>a.id!=id);which='now';local();render();try{await db?.doc(`data/users/${me}/m-${id}`).delete()}catch{say('Fikk ikke kontakt med kontoen din. Kampen kan dukke opp igjen.')}});
+
+function squad(){const on=S.squad.filter(p=>p.here).length;$('sn').textContent=S.sample?'Dette er eksempelnavn. Skriv over dem, eller fjern dem og legg til dine egne.':`${on} av ${S.squad.length} er med i dag. Trykk på Med eller Borte før hver kamp.`;
+ $('list').innerHTML=S.squad.map(p=>`<div data-id="${esc(p.id)}"><input id="u-${esc(p.id)}" data-k="num" inputmode="numeric" maxlength="2" value="${esc(p.num)}" aria-label="Nummer til ${esc(p.n)}"><input id="n-${esc(p.id)}" data-k="n" maxlength="16" value="${esc(p.n)}" aria-label="Navn"><button data-a="here" class="${p.here?'in':''}" aria-pressed="${p.here}">${p.here?'Med':'Borte'}</button><button data-a="rm" aria-label="Fjern ${esc(p.n)}">Fjern</button></div>`).join('')+(S.sample?'<button id="clr" style="width:100%">Fjern eksempelnavnene</button>':'');
+ const k=S.kit,row=(t,f)=>`<h3>${t}</h3><div class="sw">${COL.map(([c,n])=>`<button data-f="${f}" data-c="${c}" style="background:${c}" aria-pressed="${k[f]==c}" aria-label="${t}: ${n}"></button>`).join('')}</div>`;
+ $('kits').innerHTML=`<div id="pv">${draw(k,'10')}</div><div><h3>Mønster</h3><div class="sw">${PAT.map(([v,n])=>`<button class="pt" data-f="p" data-c="${v}" aria-pressed="${k.p==v}" aria-label="${n}">${draw({...k,p:v},'')}</button>`).join('')}</div>${row('Draktfarge','a')}${k.p=='plain'?'':row('Andrefarge','b')}${row('Shorts','s')}${row('Keeperdrakt','g')}</div>`;note()}
+const off=ids=>{const L=cur().line.map(x=>ids.includes(x)?null:x);if(L.some((x,i)=>x!=cur().line[i])){if(!el())M().hist=[{...cur(),line:L}];else M().hist.push({...cur(),line:L,t:el()})}};
+$('list').onchange=e=>{const p=P(e.target.closest('[data-id]').dataset.id),k=e.target.dataset.k,v=e.target.value.trim();if(k=='n'&&!v){e.target.value=p.n;return}p[k]=v;if(k=='n')S.sample=false;save()};
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id=='clr'){if(el())return say('Avslutt kampen først');S.squad=[];S.sample=false;M().hist=[{...cur(),line:cur().line.map(()=>null)}];save();return render()}
+ const id=b.closest('[data-id]').dataset.id,p=P(id);
+ if(b.dataset.a=='here'){p.here=!p.here;if(!p.here)off([id]);save();render()}
+ else ask(`Fjerne ${p.n}?`,'Spilletid som allerede er registrert, blir værende i kampene.','Fjern',()=>{off([id]);S.squad=S.squad.filter(q=>q.id!=id);save();render()})};
+$('add').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return $('nm').focus();const id=uid();S.squad.push({id,n,num:$('an').value.trim(),here:true});
+ if(!el()){const L=cur().line.slice(),i=L.indexOf(null);if(i>=0){L[i]=id;M().hist=[{...cur(),line:L}]}}
+ S.sample=false;$('nm').value=$('an').value='';save();render();$('nm').focus()};
+$('kits').onclick=e=>{const b=e.target.closest('[data-f]');if(b){S.kit={...S.kit,[b.dataset.f]:b.dataset.c};save();render()}};
+document.querySelector('nav').onclick=e=>{const v=e.target.dataset.v;if(v){view=v;render();document.querySelector('main').scrollTop=0}};
+render();lock();
+}
+</script></body></html>
