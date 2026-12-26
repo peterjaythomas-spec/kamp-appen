@@ -78,7 +78,7 @@ header{padding:8px 16px;width:100%;max-width:680px;margin:0 auto;display:flex;ga
 <table id="tb"><thead id="hd"></thead><tbody id="rows"></tbody></table><p class="note" id="tn">Sterkere farge betyr mer spilletid. Trykk på en overskrift for å sortere.</p><h2 id="lh" style="margin-top:24px">Endringer</h2><ul id="log"></ul>
 </section>
 <style>
-#setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:10px 0 28px}#setup label{font-size:15px;color:var(--soft)}#setup select{display:block;width:100%;margin-top:4px;color:var(--ink)}#setup select:disabled{opacity:.5}
+#setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:10px 0 28px}#setup label{font-size:15px;color:var(--soft)}#setup select{display:block;width:100%;margin-top:4px;color:var(--ink)}#setup select:disabled{opacity:.5}#reset{grid-column:1/-1}
 #list>div{display:grid;grid-template-columns:60px 1fr auto auto;gap:6px;margin:6px 0}
 #list button{padding:0 11px}#list .in{background:var(--hot);color:#2a1140}
 #add{display:grid;grid-template-columns:60px 1fr auto;gap:6px;margin:12px 0}
@@ -93,7 +93,7 @@ header{padding:8px 16px;width:100%;max-width:680px;margin:0 auto;display:flex;ga
 <section id="squad" class="wrap" hidden>
 <h2>Kampoppsett</h2>
 <div id="setup"><label>Antall spillere<select id="size"></select></label><label>Formasjon<select id="form"></select></label>
-<label>Kampen deles i<select id="parts"><option value="2">2 omganger</option><option value="1">1 omgang</option><option value="3">3 perioder</option><option value="4">4 perioder</option></select></label><label>Minutter per omgang<select id="mins"></select></label></div>
+<label>Kampen deles i<select id="parts"><option value="2">2 omganger</option><option value="1">1 omgang</option><option value="3">3 perioder</option><option value="4">4 perioder</option></select></label><label>Minutter per omgang<select id="mins"></select></label><button id="reset">Nullstill kampen</button></div>
 <h2>Spillere</h2><p class="note" id="sn"></p>
 <form id="add"><input id="an" inputmode="numeric" maxlength="2" placeholder="Nr." aria-label="Draktnummer"><input id="nm" maxlength="16" placeholder="Fornavn" aria-label="Fornavn" autocomplete="off"><button class="go">Legg til</button></form>
 <div id="list"></div>
@@ -187,7 +187,7 @@ function render(){
  const c=cur(),Q=slots(c.n,c.f),T=calc(M(),el());
  $('size').innerHTML=Object.keys(F).map(n=>`<option value="${n}" ${n==c.n?'selected':''}>${n}er</option>`).join('');
  $('form').innerHTML=F[c.n].map(f=>`<option ${f==c.f?'selected':''}>${f}</option>`).join('');
- $('parts').disabled=el()>0;$('parts').value=M().parts;$('mins').innerHTML=[...new Set([5,8,10,12,15,20,25,30,35,40,45,M().mins])].sort((a,b)=>a-b).map(n=>`<option ${n==M().mins?'selected':''}>${n}</option>`).join('');
+ $('parts').disabled=el()>0;$('reset').disabled=!el();$('parts').value=M().parts;$('mins').innerHTML=[...new Set([5,8,10,12,15,20,25,30,35,40,45,M().mins])].sort((a,b)=>a-b).map(n=>`<option ${n==M().mins?'selected':''}>${n}</option>`).join('');
  $('pitch').style.minHeight=(c.f.split('-').length+(c.n==3?0:1))*70+'px';
  $('pitch').innerHTML=lines+Q.map((q,i)=>{const id=c.line[i],p=id&&P(id);return `<button class="tok ${p?'':'empty'}" data-slot="${i}" style="left:${q.x}%;top:${q.y}%" aria-label="${Z[q.z][0]}: ${p?esc(p.n):'ledig'}">${p?shirt(p.num,q.z=='GK')+`<b>${esc(p.n)}</b><i data-t="${id}"></i>`:`<b>${Z[q.z][0]}</b>`}</button>`}).join('');
  const B=bench(),lo=lastOff();
@@ -274,11 +274,14 @@ function times(){if(!opts().some(o=>o[0]==which))which='now';$('which').innerHTM
   return t?`<li><b>${fmt(h.t)}</b><span>${t}</span></li>`:''}).reverse().join('')||'<li>Ingen endringer ennå</li>'}
 $('which').onchange=e=>{which=e.target.value;times()};
 $('copy').onclick=async()=>{const d=data(),t=`${opts().find(o=>o[0]==which)[1]}, ${fmt(d.len)} spilt\n`+sorted(d).map(({p,o})=>`${p.n}: ${fmt(o.sum)}${o.sum?' ('+Object.keys(Z).filter(z=>o.z[z]).map(z=>Z[z][0]+' '+fmt(o.z[z])).join(', ')+')':''}`).join('\n');try{await navigator.clipboard.writeText(t);say('Kopiert')}catch{say('Kunne ikke kopiere her')}};
+// New match at 0:00 with the same settings, line-up and bench order
+const restart=()=>{const m=M();S.match={base:0,run:0,parts:m.parts,mins:m.mins,part:0,ps:0,brk:0,names:{},hist:[{...cur(),t:0}]};rang=''};
+$('reset').onclick=()=>ask('Nullstille kampen?',`Klokka (${fmt(el())}) og all spilletid i denne kampen slettes, og kampen blir ikke lagret. Du kan ikke angre dette. Oppstillingen, benken og tidligere kamper beholdes.`,'Nullstill',()=>{restart();save();lock();render();say('Kampen er nullstilt')});
 $('finish').onclick=()=>{$('opp').value='';$('df').showModal()};
 $('df').onclose=()=>{if($('df').returnValue!='yes')return;$('df').returnValue='';const m=M(),len=el(),d=new Date(),id=String(Date.now());
  const nm={...m.names};S.squad.filter(p=>p.here).forEach(p=>nm[p.id]={n:p.n,num:p.num});
  A.unshift({id,date:d.toLocaleDateString('nb-NO',{day:'numeric',month:'short',year:'numeric'}),opp:$('opp').value.trim(),len,hist:m.hist,names:nm});
- S.match={base:0,run:0,parts:m.parts,mins:m.mins,part:0,ps:0,brk:0,names:{},hist:[{...cur(),t:0}]};which=id;save();lock();render();say('Kampen er lagret')};
+ restart();which=id;save();lock();render();say('Kampen er lagret')};
 let yes=null;const ask=(h,p,b,f)=>{$('ddh').textContent=h;$('ddp').textContent=p;$('ddy').textContent=b;yes=f;$('dd').returnValue='';$('dd').showModal()};
 $('dd').onclose=()=>{if($('dd').returnValue=='yes')yes?.()};
 $('del').onclick=()=>ask('Slette denne kampen?','Spilletiden blir borte for godt.','Slett',async()=>{const id=which;A=A.filter(a=>a.id!=id);which='now';local();render();try{await db?.doc(`data/users/${me}/m-${id}`).delete()}catch{say('Fikk ikke kontakt med kontoen din. Kampen kan dukke opp igjen.')}});
